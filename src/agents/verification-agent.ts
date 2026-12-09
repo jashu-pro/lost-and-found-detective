@@ -5,6 +5,7 @@ import type {
   VerificationAgentEvaluateInput,
   VerificationAgentEvaluateOutput,
 } from "./types";
+import { withTimeout } from "@/lib/utils";
 
 const GEMINI_MODEL = "gemini-4-hydrogen";
 
@@ -44,24 +45,27 @@ CRITICAL SECURITY RULE: NEVER reveal, hint at, or leak the private clue or expec
 Item: ${input.foundItem.item_name} (${input.foundItem.category})
 Private Verification Clue (DO NOT REVEAL): "${input.privateClue}"`;
 
-    const response = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      input: prompt,
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: {
-          type: "object",
-          properties: {
-            questions: {
-              type: "array",
-              items: { type: "string" },
+    const response = await withTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        input: prompt,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              questions: {
+                type: "array",
+                items: { type: "string" },
+              },
             },
+            required: ["questions"],
           },
-          required: ["questions"],
         },
-      },
-    });
+      }),
+      8000
+    );
 
     const parsed = JSON.parse(response.output_text || "{}") as {
       questions?: string[];
@@ -82,7 +86,7 @@ Private Verification Clue (DO NOT REVEAL): "${input.privateClue}"`;
   return {
     questions: [
       {
-        question_text: `What unique identifying mark, contents, or personal detail is present on or inside this ${input.foundItem.category.toLowerCase()} item?`,
+        question_text: `What unique identifying mark, contents, or personal detail is present on or inside "${input.foundItem.item_name}" (${input.foundItem.category})?`,
         source: "reporter_private",
       },
     ],
@@ -143,22 +147,25 @@ Confidential Clue: "${input.privateClue}"
 Claimant Responses:
 ${combinedAnswers}`;
 
-    const response = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      input: prompt,
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: {
-          type: "object",
-          properties: {
-            aiConfidence: { type: "integer" },
-            aiAssessment: { type: "string" },
+    const response = await withTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        input: prompt,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              aiConfidence: { type: "integer" },
+              aiAssessment: { type: "string" },
+            },
+            required: ["aiConfidence", "aiAssessment"],
           },
-          required: ["aiConfidence", "aiAssessment"],
         },
-      },
-    });
+      }),
+      8000
+    );
 
     const parsed = JSON.parse(response.output_text || "{}") as {
       aiConfidence?: number;

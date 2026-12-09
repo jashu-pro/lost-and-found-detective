@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   FilePlus2,
   PackageCheck,
@@ -345,12 +346,13 @@ function ItemRow({ item }: { item: PublicItem }) {
       href={`/items/${item.type}/${item.id}`}
       className="flex items-center gap-2.5 sm:gap-3.5 rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 sm:p-3 hover:border-slate-200 hover:bg-slate-50"
     >
-      <div className="h-11 w-11 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="relative h-11 w-11 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {item.image_url ? (
-          <img
+          <Image
             src={item.image_url}
             alt={item.item_name}
-            className="h-full w-full object-cover"
+            fill
+            className="object-cover"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">

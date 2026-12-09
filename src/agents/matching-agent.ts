@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import type { MatchingAgentInput, MatchingAgentOutput } from "./types";
 import type { PublicItem } from "@/types";
+import { withTimeout } from "@/lib/utils";
 
 const GEMINI_MODEL = "gemini-4-hydrogen";
 
@@ -153,29 +154,32 @@ FOUND REPORT:
 - Found At: ${foundItem.event_at}
 - AI Visual Tags: ${JSON.stringify(foundItem.ai_analysis || null)}`;
 
-    const response = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      input: prompt,
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: {
-          type: "object",
-          properties: {
-            imageSimilarity: { type: "integer" },
-            descriptionSimilarity: { type: "integer" },
-            explanation: { type: "string" },
-            imageEvidence: { type: "string" },
+    const response = await withTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        input: prompt,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              imageSimilarity: { type: "integer" },
+              descriptionSimilarity: { type: "integer" },
+              explanation: { type: "string" },
+              imageEvidence: { type: "string" },
+            },
+            required: [
+              "imageSimilarity",
+              "descriptionSimilarity",
+              "explanation",
+              "imageEvidence",
+            ],
           },
-          required: [
-            "imageSimilarity",
-            "descriptionSimilarity",
-            "explanation",
-            "imageEvidence",
-          ],
         },
-      },
-    });
+      }),
+      8000
+    );
 
     const parsed = JSON.parse(response.output_text || "{}") as {
       imageSimilarity?: number;

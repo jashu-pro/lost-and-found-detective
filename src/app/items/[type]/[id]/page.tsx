@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   MapPin,
@@ -72,12 +73,13 @@ export default function ItemDetailPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="overflow-hidden lg:col-span-1">
-          <div className="h-72 w-full bg-slate-100">
+          <div className="relative h-72 w-full bg-slate-100">
             {item.image_url ? (
-              <img
+              <Image
                 src={item.image_url}
                 alt={item.item_name}
-                className="h-full w-full object-cover"
+                fill
+                className="object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-sm text-slate-400">

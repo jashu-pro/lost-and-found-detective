@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Search,
   MapPin,
@@ -61,31 +62,34 @@ export default function BrowseItemsPage() {
     };
   }, []);
 
-  const filterList = (items: PublicItem[]) =>
-    items.filter((item) => {
-      const q = query.trim().toLowerCase();
-      if (q) {
-        const hay = `${item.item_name} ${item.description} ${item.colour} ${
-          item.brand || ""
-        } ${item.location}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (category !== "all" && item.category !== category) return false;
-      if (location !== "all" && item.location !== location) return false;
-      if (dateFilter) {
-        const itemDate = new Date(item.event_at).toISOString().slice(0, 10);
-        if (itemDate < dateFilter) return false;
-      }
-      return true;
-    });
+  const filterList = useCallback(
+    (items: PublicItem[]) =>
+      items.filter((item) => {
+        const q = query.trim().toLowerCase();
+        if (q) {
+          const hay = `${item.item_name} ${item.description} ${item.colour} ${
+            item.brand || ""
+          } ${item.location}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (category !== "all" && item.category !== category) return false;
+        if (location !== "all" && item.location !== location) return false;
+        if (dateFilter) {
+          const itemDate = new Date(item.event_at).toISOString().slice(0, 10);
+          if (itemDate < dateFilter) return false;
+        }
+        return true;
+      }),
+    [query, category, location, dateFilter]
+  );
 
   const filteredLost = useMemo(
     () => filterList(lostItems),
-    [lostItems, query, category, location, dateFilter]
+    [lostItems, filterList]
   );
   const filteredFound = useMemo(
     () => filterList(foundItems),
-    [foundItems, query, category, location, dateFilter]
+    [foundItems, filterList]
   );
 
   return (
@@ -100,15 +104,15 @@ export default function BrowseItemsPage() {
             and verification answers are never exposed publicly.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <Link href="/report-lost">
-            <Button variant="primary" className="text-xs px-3 py-2">
+            <Button variant="primary" className="text-xs px-3 py-2 whitespace-nowrap">
               <FilePlus2 className="h-3.5 w-3.5" />
               Report Lost
             </Button>
           </Link>
           <Link href="/report-found">
-            <Button variant="violet" className="text-xs px-3 py-2">
+            <Button variant="violet" className="text-xs px-3 py-2 whitespace-nowrap">
               <PackageCheck className="h-3.5 w-3.5" />
               Report Found
             </Button>
@@ -123,6 +127,9 @@ export default function BrowseItemsPage() {
             <div className="relative lg:col-span-2">
               <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
               <Input
+                id="items-search"
+                name="query"
+                aria-label="Search items"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by item, colour, brand, or keyword..."
@@ -131,6 +138,9 @@ export default function BrowseItemsPage() {
             </div>
 
             <Select
+              id="items-category"
+              name="category"
+              aria-label="Filter by category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
@@ -143,6 +153,9 @@ export default function BrowseItemsPage() {
             </Select>
 
             <Select
+              id="items-location"
+              name="location"
+              aria-label="Filter by campus location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
             >
@@ -155,6 +168,9 @@ export default function BrowseItemsPage() {
             </Select>
 
             <Input
+              id="items-date"
+              name="dateFilter"
+              aria-label="Filter items on or after this date"
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
@@ -273,10 +289,11 @@ function ItemCard({ item }: { item: PublicItem }) {
       <Card className="h-full overflow-hidden transition-all group-hover:border-blue-300 group-hover:shadow-md">
         <div className="relative h-28 sm:h-44 w-full bg-slate-100 overflow-hidden">
           {item.image_url ? (
-            <img
+            <Image
               src={item.image_url}
               alt={item.item_name}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              fill
+              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">

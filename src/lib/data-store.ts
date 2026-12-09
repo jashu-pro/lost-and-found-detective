@@ -646,11 +646,15 @@ export async function saveVerificationAttempt(attempt: Omit<VerificationAttempt,
   const supabase = await createSupabaseServerClient();
   if (!supabase) throw new Error("Supabase unavailable");
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { data, error } = await supabase
     .from("verification_attempts")
     .insert({
       match_id: attempt.match_id,
-      claimant_id: attempt.claimant_id,
+      claimant_id: attempt.claimant_id ?? user?.id ?? null,
       claimant_name: attempt.claimant_name,
       answers: attempt.answers,
       ai_confidence: attempt.ai_confidence,

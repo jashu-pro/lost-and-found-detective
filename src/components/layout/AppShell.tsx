@@ -229,9 +229,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
 
         <button
-          onClick={() => setMobileOpen(!mobileOpen)}
+          type="button"
+          onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle Menu"
-          className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+          aria-expanded={mobileOpen}
+          className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -239,7 +241,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 top-16 z-20 bg-white p-4 lg:hidden overflow-y-auto">
+        <div className="fixed inset-x-0 bottom-0 top-14 sm:top-16 z-40 bg-white p-4 lg:hidden overflow-y-auto overflow-x-hidden">
           <nav className="space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -276,10 +278,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/auth"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-[#0F172A]"
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-[#0F172A] min-w-0"
               >
-                <LogIn className="h-4 w-4 text-blue-600" />
-                {userEmail ? userEmail : "Campus Sign In"}
+                <LogIn className="h-4 w-4 shrink-0 text-blue-600" />
+                <span className="truncate">
+                  {userEmail ? userEmail : "Campus Sign In"}
+                </span>
               </Link>
             </div>
           </nav>

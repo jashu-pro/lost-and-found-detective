@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   Upload,
   Image as ImageIcon,
@@ -194,11 +195,14 @@ export function ItemReportForm({ mode }: ItemReportFormProps) {
     }
 
     setSubmitting(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
     try {
       const endpoint = isLost ? "/api/items/lost" : "/api/items/found";
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           ...parsed.data,
           aiAnalysis,
@@ -210,8 +214,15 @@ export function ItemReportForm({ mode }: ItemReportFormProps) {
       }
       setSuccessId(json.item?.id || "submitted");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Submission failed");
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(
+          "AI matching took too long. Your report may already be saved—check Browse Items."
+        );
+      } else {
+        setError(err instanceof Error ? err.message : "Submission failed");
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setSubmitting(false);
     }
   };
@@ -492,11 +503,12 @@ export function ItemReportForm({ mode }: ItemReportFormProps) {
               />
 
               {previewUrl ? (
-                <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                  <img
+                <div className="relative h-56 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                  <Image
                     src={previewUrl}
                     alt="Item preview"
-                    className="h-56 w-full object-cover"
+                    fill
+                    className="object-cover"
                   />
                   <button
                     type="button"

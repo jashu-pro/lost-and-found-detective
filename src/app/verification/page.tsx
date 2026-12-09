@@ -70,7 +70,35 @@ function VerificationContent() {
   };
 
   useEffect(() => {
-    loadData(selectedMatchId || undefined);
+    let active = true;
+    const qs = selectedMatchId
+      ? `?matchId=${encodeURIComponent(selectedMatchId)}`
+      : "";
+    fetch(`/api/verification${qs}`)
+      .then(async (res) => {
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Failed to load verification");
+        if (!active) return;
+        setMatches(json.matches || []);
+        setQuestions(json.questions || []);
+        setAttempts(json.attempts || []);
+        if (!selectedMatchId && json.matches?.[0]?.id) {
+          setSelectedMatchId(json.matches[0].id);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Could not load verification data"
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedMatchId]);
 
   const handleSubmitClaim = async (e: React.FormEvent) => {
@@ -95,10 +123,13 @@ function VerificationContent() {
     }
 
     setSubmitting(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
     try {
       const res = await fetch("/api/verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           matchId: selectedMatchId,
           claimantName,
@@ -108,14 +139,22 @@ function VerificationContent() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Submission failed");
+      if (json.attempt) {
+        setAttempts((prev) => [json.attempt, ...prev]);
+      }
       setSuccessMsg(
         "Verification answers submitted! Our Verification Agent assessed your responses, and final confirmation awaits the finder/moderator."
       );
       setAnswersMap({});
       await loadData(selectedMatchId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit claim");
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError("Verification evaluation timed out. Please refresh to check if your claim was saved.");
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to submit claim");
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setSubmitting(false);
     }
   };
@@ -209,12 +248,14 @@ function VerificationContent() {
           {/* Claimant Questionnaire */}
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2">
-                  <Lock className="h-4 w-4 text-violet-600" />
+                  <Lock className="h-4 w-4 shrink-0 text-violet-600" />
                   Claimant Verification Questions
                 </CardTitle>
-                <Badge variant="violet">Confidential Answers</Badge>
+                <Badge variant="violet" className="shrink-0 whitespace-nowrap">
+                  Confidential Answers
+                </Badge>
               </div>
             </CardHeader>
             <CardContent>
@@ -226,10 +267,15 @@ function VerificationContent() {
                 <form onSubmit={handleSubmitClaim} className="space-y-4">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor="claimant-name"
+                        className="mb-1 block text-xs font-medium text-slate-700"
+                      >
                         Your Name *
                       </label>
                       <Input
+                        id="claimant-name"
+                        name="claimantName"
                         value={claimantName}
                         onChange={(e) => setClaimantName(e.target.value)}
                         placeholder="Jordan Lee"
@@ -237,10 +283,15 @@ function VerificationContent() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor="claimant-email"
+                        className="mb-1 block text-xs font-medium text-slate-700"
+                      >
                         Campus Email *
                       </label>
                       <Input
+                        id="claimant-email"
+                        name="claimantEmail"
                         type="email"
                         value={claimantEmail}
                         onChange={(e) => setClaimantEmail(e.target.value)}
@@ -252,10 +303,15 @@ function VerificationContent() {
 
                   {questions.map((q, idx) => (
                     <div key={q.id} className="space-y-1.5">
-                      <label className="block text-sm font-medium text-[#0F172A]">
+                      <label
+                        htmlFor={`question-${q.id}`}
+                        className="block text-sm font-medium text-[#0F172A]"
+                      >
                         {idx + 1}. {q.question_text}
                       </label>
                       <Textarea
+                        id={`question-${q.id}`}
+                        name={`question-${q.id}`}
                         rows={2}
                         value={answersMap[q.id] || ""}
                         onChange={(e) =>
@@ -292,12 +348,14 @@ function VerificationContent() {
           {/* Finder / Moderator Human Review Panel */}
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-blue-600" />
+                  <Sparkles className="h-4 w-4 shrink-0 text-blue-600" />
                   Verification Attempts &amp; Human Review
                 </CardTitle>
-                <Badge variant="blue">Human-in-the-Loop</Badge>
+                <Badge variant="blue" className="shrink-0 whitespace-nowrap">
+                  Human-in-the-Loop
+                </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">

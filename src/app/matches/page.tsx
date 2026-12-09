@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Sparkles,
   RefreshCw,
@@ -17,7 +18,6 @@ import {
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardContent,
   Badge,
   Button,
@@ -47,15 +47,37 @@ export default function MatchesPage() {
   };
 
   useEffect(() => {
-    loadMatches();
+    let active = true;
+    fetch("/api/matches")
+      .then(async (res) => {
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Failed to load matches");
+        if (active) setMatches(json.matches || []);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Could not load matches");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleRunScan = async () => {
     setScanning(true);
     setScanMessage(null);
     setError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
     try {
-      const res = await fetch("/api/ai/run-matching", { method: "POST" });
+      const res = await fetch("/api/ai/run-matching", {
+        method: "POST",
+        signal: controller.signal,
+      });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Matching scan failed");
       setScanMessage(
@@ -63,8 +85,13 @@ export default function MatchesPage() {
       );
       await loadMatches();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Scan failed");
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError("AI match scan timed out. Please refresh to check for new matches.");
+      } else {
+        setError(err instanceof Error ? err.message : "Scan failed");
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setScanning(false);
     }
   };
@@ -261,12 +288,13 @@ function ItemSidePanel({
 }) {
   return (
     <div className="flex gap-3.5 rounded-xl border border-slate-200 bg-white p-3.5">
-      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
         {item?.image_url ? (
-          <img
+          <Image
             src={item.image_url}
             alt={item.item_name}
-            className="h-full w-full object-cover"
+            fill
+            className="object-cover"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-[11px] text-slate-400">
