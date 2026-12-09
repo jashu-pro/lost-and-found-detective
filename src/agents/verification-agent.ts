@@ -1,13 +1,10 @@
-import { GoogleGenAI } from "@google/genai";
 import type {
   VerificationAgentGenerateInput,
   VerificationAgentGenerateOutput,
   VerificationAgentEvaluateInput,
   VerificationAgentEvaluateOutput,
 } from "./types";
-import { withTimeout } from "@/lib/utils";
-
-const GEMINI_MODEL = "gemini-4-hydrogen";
+import { callGeminiWithFallback } from "./gemini-client";
 
 /**
  * 4. VERIFICATION AGENT
@@ -37,7 +34,6 @@ export async function generateVerificationQuestions(
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
     const prompt = `You are a campus Lost & Found Verification Agent.
 Based on the private verification clue below, generate 2 concise ownership verification questions for a claimant.
 CRITICAL SECURITY RULE: NEVER reveal, hint at, or leak the private clue or expected answer in the question text itself!
@@ -45,29 +41,22 @@ CRITICAL SECURITY RULE: NEVER reveal, hint at, or leak the private clue or expec
 Item: ${input.foundItem.item_name} (${input.foundItem.category})
 Private Verification Clue (DO NOT REVEAL): "${input.privateClue}"`;
 
-    const response = await withTimeout(
-      ai.interactions.create({
-        model: GEMINI_MODEL,
-        input: prompt,
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: {
-            type: "object",
-            properties: {
-              questions: {
-                type: "array",
-                items: { type: "string" },
-              },
-            },
-            required: ["questions"],
+    const { outputText } = await callGeminiWithFallback({
+      apiKey,
+      input: prompt,
+      schema: {
+        type: "object",
+        properties: {
+          questions: {
+            type: "array",
+            items: { type: "string" },
           },
         },
-      }),
-      8000
-    );
+        required: ["questions"],
+      },
+    });
 
-    const parsed = JSON.parse(response.output_text || "{}") as {
+    const parsed = JSON.parse(outputText || "{}") as {
       questions?: string[];
     };
 
@@ -136,7 +125,6 @@ export async function evaluateVerificationResponses(
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
     const prompt = `Compare the claimant's answers against the confidential verification clue.
 Return a heuristic confidence score (0-100) and a brief assessment for the finder/moderator.
 NEVER expose the exact confidential clue verbatim in the assessment if the claimant failed.
@@ -147,27 +135,20 @@ Confidential Clue: "${input.privateClue}"
 Claimant Responses:
 ${combinedAnswers}`;
 
-    const response = await withTimeout(
-      ai.interactions.create({
-        model: GEMINI_MODEL,
-        input: prompt,
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: {
-            type: "object",
-            properties: {
-              aiConfidence: { type: "integer" },
-              aiAssessment: { type: "string" },
-            },
-            required: ["aiConfidence", "aiAssessment"],
-          },
+    const { outputText } = await callGeminiWithFallback({
+      apiKey,
+      input: prompt,
+      schema: {
+        type: "object",
+        properties: {
+          aiConfidence: { type: "integer" },
+          aiAssessment: { type: "string" },
         },
-      }),
-      8000
-    );
+        required: ["aiConfidence", "aiAssessment"],
+      },
+    });
 
-    const parsed = JSON.parse(response.output_text || "{}") as {
+    const parsed = JSON.parse(outputText || "{}") as {
       aiConfidence?: number;
       aiAssessment?: string;
     };

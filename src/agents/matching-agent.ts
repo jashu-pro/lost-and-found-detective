@@ -1,9 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
 import type { MatchingAgentInput, MatchingAgentOutput } from "./types";
 import type { PublicItem } from "@/types";
-import { withTimeout } from "@/lib/utils";
-
-const GEMINI_MODEL = "gemini-4-hydrogen";
+import { callGeminiWithFallback } from "./gemini-client";
 
 function tokenize(text: string): Set<string> {
   return new Set(
@@ -131,7 +128,6 @@ export async function runMatchingAgent(
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
     const prompt = `Compare these two campus Lost & Found reports and return heuristic similarity scores (0-100) and a clear explanation.
 Do NOT claim exact pixel-embedding similarity; treat visual comparison as a heuristic assessment of described/extracted visual traits.
 
@@ -154,34 +150,27 @@ FOUND REPORT:
 - Found At: ${foundItem.event_at}
 - AI Visual Tags: ${JSON.stringify(foundItem.ai_analysis || null)}`;
 
-    const response = await withTimeout(
-      ai.interactions.create({
-        model: GEMINI_MODEL,
-        input: prompt,
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: {
-            type: "object",
-            properties: {
-              imageSimilarity: { type: "integer" },
-              descriptionSimilarity: { type: "integer" },
-              explanation: { type: "string" },
-              imageEvidence: { type: "string" },
-            },
-            required: [
-              "imageSimilarity",
-              "descriptionSimilarity",
-              "explanation",
-              "imageEvidence",
-            ],
-          },
+    const { outputText } = await callGeminiWithFallback({
+      apiKey,
+      input: prompt,
+      schema: {
+        type: "object",
+        properties: {
+          imageSimilarity: { type: "integer" },
+          descriptionSimilarity: { type: "integer" },
+          explanation: { type: "string" },
+          imageEvidence: { type: "string" },
         },
-      }),
-      8000
-    );
+        required: [
+          "imageSimilarity",
+          "descriptionSimilarity",
+          "explanation",
+          "imageEvidence",
+        ],
+      },
+    });
 
-    const parsed = JSON.parse(response.output_text || "{}") as {
+    const parsed = JSON.parse(outputText || "{}") as {
       imageSimilarity?: number;
       descriptionSimilarity?: number;
       explanation?: string;

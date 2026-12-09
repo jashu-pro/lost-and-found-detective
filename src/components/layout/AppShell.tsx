@@ -275,16 +275,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
             <div className="pt-4 border-t border-slate-100 mt-4">
-              <Link
-                href="/auth"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-[#0F172A] min-w-0"
-              >
-                <LogIn className="h-4 w-4 shrink-0 text-blue-600" />
-                <span className="truncate">
-                  {userEmail ? userEmail : "Campus Sign In"}
-                </span>
-              </Link>
+              {userEmail ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <UserCircle2 className="h-5 w-5 shrink-0 text-blue-600" />
+                    <span className="truncate text-xs font-medium text-slate-700">
+                      {userEmail}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      handleSignOut();
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign out
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/auth"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-[#0F172A] min-w-0"
+                >
+                  <LogIn className="h-4 w-4 shrink-0 text-blue-600" />
+                  <span className="truncate">Campus Sign In</span>
+                </Link>
+              )}
             </div>
           </nav>
         </div>

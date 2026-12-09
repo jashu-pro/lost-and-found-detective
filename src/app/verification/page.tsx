@@ -235,6 +235,32 @@ function VerificationContent() {
         </div>
       )}
 
+      {activeMatch &&
+        (activeMatch.verification_status === "confirmed" ||
+          activeMatch.status === "verified" ||
+          activeMatch.status === "recovered") && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                Safe Campus Handoff Ready
+              </div>
+              <p className="text-xs text-emerald-800">
+                Ownership is confirmed. Share this handoff code at the Campus Lost
+                &amp; Found Desk or during in-person pickup to complete recovery.
+              </p>
+            </div>
+            <div className="shrink-0 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                Handoff Code
+              </p>
+              <p className="font-mono text-base font-bold tracking-wider text-emerald-900">
+                LAF-{activeMatch.id.slice(0, 6).toUpperCase()}
+              </p>
+            </div>
+          </div>
+        )}
+
       {loading ? (
         <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />
       ) : !activeMatch ? (

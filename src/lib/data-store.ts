@@ -175,6 +175,99 @@ export async function getPublicItemById(
   }
 }
 
+export async function updateItemStatus(
+  type: "lost" | "found",
+  id: string,
+  status: "open" | "closed" | "recovered"
+): Promise<PublicItem> {
+  if (!isSupabaseServerConfigured()) {
+    const store = getDemoStore();
+    const list = type === "lost" ? store.lostItems : store.foundItems;
+    const item = list.find((i) => i.id === id);
+    if (!item) throw new Error("Item not found");
+    item.status = status;
+    item.updated_at = new Date().toISOString();
+    return item;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) throw new Error("Supabase unavailable");
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("FORBIDDEN: Sign in required.");
+
+  const table = type === "lost" ? "lost_items" : "found_items";
+  const [{ data: existing }, { data: profile }] = await Promise.all([
+    supabase.from(table).select("user_id").eq("id", id).maybeSingle(),
+    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+  ]);
+
+  if (!existing) throw new Error("Item not found");
+  const isMod = profile?.role === "moderator" || profile?.role === "admin";
+  if (!isMod && existing.user_id !== user.id) {
+    throw new Error("FORBIDDEN: Only the item reporter or a moderator can update this report.");
+  }
+
+  const cols =
+    type === "lost"
+      ? "id, user_id, item_name, category, description, colour, brand, location, lost_at, image_url, ai_analysis, status, created_at, updated_at"
+      : "id, user_id, item_name, category, description, colour, location, found_at, image_url, ai_analysis, status, created_at, updated_at";
+
+  const { data: updated, error } = await supabase
+    .from(table)
+    .update({ status })
+    .eq("id", id)
+    .select(cols)
+    .single();
+
+  if (error || !updated) {
+    throw new Error(error?.message || "Failed to update item");
+  }
+  return type === "lost"
+    ? mapLostRow(updated as unknown as Parameters<typeof mapLostRow>[0])
+    : mapFoundRow(updated as unknown as Parameters<typeof mapFoundRow>[0]);
+}
+
+export async function deleteItemReport(
+  type: "lost" | "found",
+  id: string
+): Promise<void> {
+  if (!isSupabaseServerConfigured()) {
+    const store = getDemoStore();
+    if (type === "lost") {
+      store.lostItems = store.lostItems.filter((i) => i.id !== id);
+    } else {
+      store.foundItems = store.foundItems.filter((i) => i.id !== id);
+    }
+    return;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) throw new Error("Supabase unavailable");
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("FORBIDDEN: Sign in required.");
+
+  const table = type === "lost" ? "lost_items" : "found_items";
+  const [{ data: existing }, { data: profile }] = await Promise.all([
+    supabase.from(table).select("user_id").eq("id", id).maybeSingle(),
+    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+  ]);
+
+  if (!existing) throw new Error("Item not found");
+  const isMod = profile?.role === "moderator" || profile?.role === "admin";
+  if (!isMod && existing.user_id !== user.id) {
+    throw new Error("FORBIDDEN: Only the item reporter or a moderator can delete this report.");
+  }
+
+  const { error } = await supabase.from(table).delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
 export async function createLostItemReport(input: {
   itemName: string;
   category: string;
@@ -264,7 +357,7 @@ export async function createLostItemReport(input: {
     throw new Error(privErr.message);
   }
 
-  await runAndPersistMatchingWorkflow().catch(() => {});
+  void runAndPersistMatchingWorkflow().catch(() => {});
   return { item: mapLostRow(inserted), mode: "supabase" };
 }
 
@@ -355,7 +448,7 @@ export async function createFoundItemReport(input: {
     throw new Error(privErr.message);
   }
 
-  await runAndPersistMatchingWorkflow().catch(() => {});
+  void runAndPersistMatchingWorkflow().catch(() => {});
   return { item: mapFoundRow(inserted), mode: "supabase" };
 }
 
@@ -738,6 +831,57 @@ export async function updateVerificationDecision(params: {
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) throw new Error("Supabase unavailable");
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    throw new Error("FORBIDDEN: Sign in required to confirm or reject claims.");
+  }
+
+  const [{ data: matchRow }, { data: profileRow }] = await Promise.all([
+    supabase
+      .from("matches")
+      .select("lost_item_id, found_item_id")
+      .eq("id", params.matchId)
+      .single(),
+    supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
+
+  if (!matchRow) {
+    throw new Error("Match not found");
+  }
+
+  const isModerator =
+    profileRow?.role === "moderator" || profileRow?.role === "admin";
+
+  if (!isModerator) {
+    const [{ data: lostRow }, { data: foundRow }] = await Promise.all([
+      supabase
+        .from("lost_items")
+        .select("user_id")
+        .eq("id", matchRow.lost_item_id)
+        .maybeSingle(),
+      supabase
+        .from("found_items")
+        .select("user_id")
+        .eq("id", matchRow.found_item_id)
+        .maybeSingle(),
+    ]);
+
+    const isItemParty =
+      lostRow?.user_id === user.id || foundRow?.user_id === user.id;
+
+    if (!isItemParty) {
+      throw new Error(
+        "FORBIDDEN: Only the item reporter, finder, or a campus moderator can confirm or reject this claim."
+      );
+    }
+  }
 
   await supabase
     .from("verification_attempts")

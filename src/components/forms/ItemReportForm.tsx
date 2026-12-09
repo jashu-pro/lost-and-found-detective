@@ -67,21 +67,69 @@ export function ItemReportForm({ mode }: ItemReportFormProps) {
 
   const isLost = mode === "lost";
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const compressImage = async (file: File): Promise<File> => {
+    if (file.size <= 400 * 1024) return file;
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const maxDim = 1200;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob || blob.size >= file.size) {
+              resolve(file);
+              return;
+            }
+            resolve(
+              new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), {
+                type: "image/jpeg",
+              })
+            );
+          },
+          "image/jpeg",
+          0.82
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      };
+      img.src = url;
+    });
+  };
 
-    if (!file.type.startsWith("image/")) {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
+
+    if (!rawFile.type.startsWith("image/")) {
       setError("Please select a valid image file (PNG, JPG, WEBP).");
       return;
     }
 
-    if (file.size > 6 * 1024 * 1024) {
-      setError("Image size must be under 6 MB.");
+    if (rawFile.size > 12 * 1024 * 1024) {
+      setError("Image size must be under 12 MB.");
       return;
     }
 
     setError(null);
+    const file = await compressImage(rawFile);
     const localPreview = URL.createObjectURL(file);
     setPreviewUrl(localPreview);
 

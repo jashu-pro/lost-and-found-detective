@@ -26,10 +26,13 @@ export default function AuthPage() {
   const router = useRouter();
   const configured = isSupabaseConfigured();
 
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -59,6 +62,7 @@ export default function AuthPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoMsg(null);
 
     if (!configured) {
       signInDemoUser(email.trim() || "alex@university.edu");
@@ -73,13 +77,33 @@ export default function AuthPage() {
 
     setLoading(true);
     try {
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (signInErr) throw signInErr;
-      router.push("/");
-      router.refresh();
+      if (authMode === "signup") {
+        const { data, error: signUpErr } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: fullName.trim() },
+          },
+        });
+        if (signUpErr) throw signUpErr;
+        if (data.session) {
+          router.push("/");
+          router.refresh();
+          return;
+        }
+        setInfoMsg(
+          "Account created! Check your email to confirm your address, then sign in."
+        );
+        setAuthMode("signin");
+      } else {
+        const { error: signInErr } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (signInErr) throw signInErr;
+        router.push("/");
+        router.refresh();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
@@ -103,13 +127,45 @@ export default function AuthPage() {
 
       <Card>
         <CardHeader>
+          <div className="mb-2 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("signin");
+                setError(null);
+              }}
+              className={`rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
+                authMode === "signin"
+                  ? "bg-white text-[#0F172A] shadow-xs"
+                  : "text-slate-600 hover:text-[#0F172A]"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("signup");
+                setError(null);
+                setInfoMsg(null);
+              }}
+              className={`rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
+                authMode === "signup"
+                  ? "bg-white text-[#0F172A] shadow-xs"
+                  : "text-slate-600 hover:text-[#0F172A]"
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
           <CardTitle className="flex items-center gap-2 text-lg">
             <LogIn className="h-5 w-5 text-blue-600" />
-            Campus Sign In
+            {authMode === "signup" ? "Create Campus Account" : "Campus Sign In"}
           </CardTitle>
           <p className="text-sm text-slate-500">
-            Sign in to open your Dashboard, report lost or found items, and
-            manage AI matches.
+            {authMode === "signup"
+              ? "Register with your campus email to report items and track recoveries."
+              : "Sign in to open your Dashboard, report lost or found items, and manage AI matches."}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -117,6 +173,12 @@ export default function AuthPage() {
             <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-blue-800">
               <strong>Demo Mode Active:</strong> Enter any campus email and
               password (or use Quick Demo Sign In below) to open the Dashboard.
+            </div>
+          )}
+
+          {infoMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+              {infoMsg}
             </div>
           )}
 
@@ -128,11 +190,37 @@ export default function AuthPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {authMode === "signup" && (
+              <div>
+                <label
+                  htmlFor="auth-fullname"
+                  className="mb-1 block text-xs font-medium text-slate-700"
+                >
+                  Full Name
+                </label>
+                <Input
+                  id="auth-fullname"
+                  name="fullName"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Alex Rivera"
+                  required
+                  minLength={2}
+                />
+              </div>
+            )}
+
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label
+                htmlFor="auth-email"
+                className="mb-1 block text-xs font-medium text-slate-700"
+              >
                 Campus Email
               </label>
               <Input
+                id="auth-email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -142,10 +230,15 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
+              <label
+                htmlFor="auth-password"
+                className="mb-1 block text-xs font-medium text-slate-700"
+              >
                 Password
               </label>
               <Input
+                id="auth-password"
+                name="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -159,8 +252,10 @@ export default function AuthPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Signing in...
+                  {authMode === "signup" ? "Creating account..." : "Signing in..."}
                 </>
+              ) : authMode === "signup" ? (
+                "Create Account"
               ) : (
                 "Sign In & Open Dashboard"
               )}

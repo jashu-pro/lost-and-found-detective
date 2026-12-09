@@ -95,12 +95,14 @@ export async function PATCH(req: Request) {
     await updateVerificationDecision(parsed.data);
     return NextResponse.json({ ok: true });
   } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to update verification";
+    const isForbidden = message.startsWith("FORBIDDEN:");
     return NextResponse.json(
       {
-        error:
-          err instanceof Error ? err.message : "Failed to update verification",
+        error: isForbidden ? message.replace(/^FORBIDDEN:\s*/, "") : message,
       },
-      { status: 500 }
+      { status: isForbidden ? 403 : 500 }
     );
   }
 }

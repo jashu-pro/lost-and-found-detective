@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -12,6 +12,8 @@ import {
   Sparkles,
   Lock,
   Palette,
+  CheckCircle2,
+  Trash2,
 } from "lucide-react";
 import {
   Card,
@@ -26,9 +28,12 @@ import type { PublicItem } from "@/types";
 
 export default function ItemDetailPage() {
   const params = useParams<{ type: string; id: string }>();
+  const router = useRouter();
   const [item, setItem] = useState<PublicItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!params?.type || !params?.id) return;
@@ -162,17 +167,89 @@ export default function ItemDetailPage() {
               </div>
             )}
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4">
+            {actionError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+                {actionError}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5 text-xs text-slate-600">
-                <Lock className="h-4 w-4 text-slate-400" />
+                <Lock className="h-4 w-4 shrink-0 text-slate-400" />
                 Private contact details &amp; verification answers are hidden
                 until ownership is verified.
               </div>
-              <Link href="/matches">
-                <Button variant="primary" className="text-xs px-3.5 py-2">
-                  Check AI Matches
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {item.status !== "closed" && item.status !== "recovered" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={actionBusy}
+                    onClick={async () => {
+                      setActionBusy(true);
+                      setActionError(null);
+                      try {
+                        const res = await fetch(
+                          `/api/items/${item.type}/${item.id}`,
+                          {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ status: "closed" }),
+                          }
+                        );
+                        const json = await res.json();
+                        if (!res.ok)
+                          throw new Error(json.error || "Failed to close report");
+                        setItem(json.item);
+                      } catch (err) {
+                        setActionError(
+                          err instanceof Error ? err.message : "Update failed"
+                        );
+                      } finally {
+                        setActionBusy(false);
+                      }
+                    }}
+                    className="text-xs px-3 py-2"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Close Report
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={actionBusy}
+                  onClick={async () => {
+                    setActionBusy(true);
+                    setActionError(null);
+                    try {
+                      const res = await fetch(
+                        `/api/items/${item.type}/${item.id}`,
+                        { method: "DELETE" }
+                      );
+                      const json = await res.json();
+                      if (!res.ok)
+                        throw new Error(json.error || "Failed to delete report");
+                      router.push("/items");
+                    } catch (err) {
+                      setActionError(
+                        err instanceof Error ? err.message : "Delete failed"
+                      );
+                    } finally {
+                      setActionBusy(false);
+                    }
+                  }}
+                  className="text-xs px-3 py-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
                 </Button>
-              </Link>
+                <Link href="/matches">
+                  <Button variant="primary" className="text-xs px-3.5 py-2">
+                    Check AI Matches
+                  </Button>
+                </Link>
+              </div>
             </div>
           </CardContent>
         </Card>
