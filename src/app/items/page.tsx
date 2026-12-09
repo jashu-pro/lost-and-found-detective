@@ -231,7 +231,7 @@ export default function BrowseItemsPage() {
                   description="Try adjusting your search query or filters."
                 />
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
                   {filteredLost.map((item) => (
                     <ItemCard key={item.id} item={item} />
                   ))}
@@ -253,7 +253,7 @@ export default function BrowseItemsPage() {
                   description="Try adjusting your search query or filters."
                 />
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
                   {filteredFound.map((item) => (
                     <ItemCard key={item.id} item={item} />
                   ))}
@@ -271,7 +271,7 @@ function ItemCard({ item }: { item: PublicItem }) {
   return (
     <Link href={`/items/${item.type}/${item.id}`} className="group block">
       <Card className="h-full overflow-hidden transition-all group-hover:border-blue-300 group-hover:shadow-md">
-        <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
+        <div className="relative h-28 sm:h-44 w-full bg-slate-100 overflow-hidden">
           {item.image_url ? (
             <img
               src={item.image_url}
@@ -283,13 +283,13 @@ function ItemCard({ item }: { item: PublicItem }) {
               No photo uploaded
             </div>
           )}
-          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <div className="absolute left-2 top-2 sm:left-3 sm:top-3 flex flex-wrap gap-1 sm:gap-1.5">
             <Badge variant={item.type === "lost" ? "blue" : "violet"}>
               {item.type === "lost" ? "Lost" : "Found"}
             </Badge>
             {item.is_demo && <Badge variant="demo">Demo</Badge>}
           </div>
-          <div className="absolute right-3 top-3">
+          <div className="absolute right-2 top-2 sm:right-3 sm:top-3">
             <Badge
               variant={
                 item.status === "recovered"
@@ -304,8 +304,8 @@ function ItemCard({ item }: { item: PublicItem }) {
           </div>
         </div>
 
-        <CardContent className="p-4 space-y-2.5">
-          <h3 className="truncate text-base font-semibold text-[#0F172A]">
+        <CardContent className="p-2.5 space-y-1.5 sm:p-4 sm:space-y-2.5">
+          <h3 className="truncate text-sm sm:text-base font-semibold text-[#0F172A]">
             {item.item_name}
           </h3>
           <p className="text-xs text-slate-600 line-clamp-2">

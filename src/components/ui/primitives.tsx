@@ -9,7 +9,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)]",
+        "rounded-xl sm:rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)]",
         className
       )}
       {...props}
@@ -26,7 +26,7 @@ export function CardHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col space-y-1.5 p-6 pb-4", className)}
+      className={cn("flex flex-col space-y-1 sm:space-y-1.5 p-3.5 pb-2 sm:p-6 sm:pb-4", className)}
       {...props}
     >
       {children}
@@ -42,7 +42,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-base font-semibold tracking-tight text-[#0F172A]",
+        "text-sm sm:text-base font-semibold tracking-tight text-[#0F172A]",
         className
       )}
       {...props}
@@ -58,7 +58,7 @@ export function CardContent({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("p-6 pt-0", className)} {...props}>
+    <div className={cn("p-3.5 pt-0 sm:p-6 sm:pt-0", className)} {...props}>
       {children}
     </div>
   );
@@ -200,13 +200,13 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/60 px-6 py-12 text-center">
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+    <div className="flex flex-col items-center justify-center rounded-xl sm:rounded-2xl border border-dashed border-slate-200 bg-white/60 px-4 py-7 sm:px-6 sm:py-12 text-center">
+      <div className="mb-2 sm:mb-3 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-slate-100 text-slate-500">
         {icon}
       </div>
-      <h4 className="text-base font-semibold text-[#0F172A]">{title}</h4>
-      <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
+      <h4 className="text-sm sm:text-base font-semibold text-[#0F172A]">{title}</h4>
+      <p className="mt-1 max-w-md text-xs sm:text-sm text-slate-500">{description}</p>
+      {action && <div className="mt-3 sm:mt-4">{action}</div>}
     </div>
   );
 }

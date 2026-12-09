@@ -71,11 +71,11 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       {/* Overview Hero Section */}
-      <section className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(37,99,235,0.05)]">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-3">
+      <section className="rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(37,99,235,0.05)]">
+        <div className="flex flex-col gap-4 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-2 sm:space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="blue">
                 <Sparkles className="h-3 w-3" />
@@ -85,17 +85,17 @@ export default function DashboardPage() {
                 <Badge variant="demo">Demo Dataset Active</Badge>
               )}
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+            <h1 className="text-xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
               Your Campus, Connected. Your Belongings, Found.
             </h1>
-            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="text-xs leading-relaxed text-slate-600 sm:text-base">
               The Lost &amp; Found Detective analyses item photos, descriptions,
               campus locations, and timestamps to surface high-confidence
               matches and protect ownership through private AI verification.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2 sm:gap-3">
             <Link href="/report-lost">
               <Button variant="primary">
                 <FilePlus2 className="h-4 w-4" />
@@ -126,7 +126,7 @@ export default function DashboardPage() {
       )}
 
       {/* KPI Metrics */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         <KpiCard
           title="Total Lost Items"
           value={loading ? "—" : stats.totalLost}
@@ -158,7 +158,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Recent Lost & Found Reports */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-3.5 sm:gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Recent Lost Reports</CardTitle>
@@ -316,19 +316,21 @@ function KpiCard({
   accentBg: string;
 }) {
   return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+    <Card className="p-3 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-slate-500">
             {title}
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight text-[#0F172A]">
+          <p className="mt-1 sm:mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
             {value}
           </p>
-          <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
+          <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 line-clamp-1 sm:line-clamp-none">
+            {subtitle}
+          </p>
         </div>
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-xl ${accentBg}`}
+          className={`flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl ${accentBg}`}
         >
           {icon}
         </div>
@@ -341,9 +343,9 @@ function ItemRow({ item }: { item: PublicItem }) {
   return (
     <Link
       href={`/items/${item.type}/${item.id}`}
-      className="flex items-center gap-3.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 hover:border-slate-200 hover:bg-slate-50"
+      className="flex items-center gap-2.5 sm:gap-3.5 rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 sm:p-3 hover:border-slate-200 hover:bg-slate-50"
     >
-      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="h-11 w-11 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {item.image_url ? (
           <img
             src={item.image_url}

@@ -102,7 +102,7 @@ export default function NotificationsPage() {
                 n.is_read ? "opacity-80" : "border-blue-200 bg-blue-50/20"
               }
             >
-              <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <CardContent className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
                 <div className="flex items-start gap-3.5">
                   <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
                     {iconForType(n.type)}

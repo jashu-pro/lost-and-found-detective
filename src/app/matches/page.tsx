@@ -141,10 +141,10 @@ export default function MatchesPage() {
           }
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3.5 sm:space-y-5">
           {matches.map((m) => (
             <Card key={m.id} className="overflow-hidden">
-              <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
+              <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-2.5 sm:pb-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="violet" className="text-sm px-3 py-1">
@@ -174,7 +174,7 @@ export default function MatchesPage() {
                 </div>
               </CardHeader>
 
-              <CardContent className="p-6 space-y-6">
+              <CardContent className="p-3.5 space-y-3.5 sm:p-6 sm:space-y-6">
                 {/* Side-by-side Lost vs Found comparison */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <ItemSidePanel
